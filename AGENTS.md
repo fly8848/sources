@@ -1,14 +1,15 @@
 # AGENTS.md — sources
 
-**信源仓**：把外面发生的事情采集下来，每天挑 30 条发一条飞书日报。
+**信源仓**：把外面发生的事情采集下来，按需挑出最多 30 条，汇成一条飞书消息发出。
+本仓只负责采集与出稿，由外部调用方按需触发；仓内不持有任何时点或频率承诺。
 
-一句话用途：**不用逐个网站翻，每天 21:00 一条消息知道今天发生了什么。**
+一句话用途：**不用逐个网站翻，拿到一条汇总消息知道这段时间发生了什么。**
 
 ## 为什么有这个仓（2026-11-13 建）
 
 起因是订阅了 opencode Go 和 commandcode GOAT，额度变了没人通知，于是顺手做了一个通用信源。
 2026-11-17 **额度那一半整体删掉了**（只剩新闻），因为额度源天然单源、命中率低，
-而新闻一路跑得很稳。现在这个仓只做一件事：**新闻采集 + 每日一条日报**。
+而新闻一路跑得很稳。现在这个仓只做一件事：**新闻采集 + 日报出稿**。
 
 ## 实测结论（别再重复验证）
 
@@ -25,7 +26,7 @@
 |---|---|
 | `config.json` | **信源表，唯一入口**：`sources` 每行一个源；`notify` 里是 `maxItems` 和 chatId 的环境变量名 |
 | `scripts/watch.mjs` | 抓 + 解析 + 比对 + 落状态 + 追加存档 |
-| `scripts/digest.mjs` | **一天一次的日报**：读近 24h 新闻 → LLM 挑最多 30 条 → 写正文 → 发一条飞书 |
+| `scripts/digest.mjs` | **日报脚本**：按窗口（默认近 24h）读 archive → LLM 挑最多 30 条 → 写正文 → 发一条飞书 |
 | `scripts/llm.mjs` | LLM 调用细节：两趟提示词（选稿 / 写正文）、spawn、重试、超时、输出解析 |
 | `scripts/notify-lark.mjs` | 拼消息 + 发飞书 |
 | `tests/*.mjs` | 解析与拼装单测，纯函数不碰网络 |
@@ -37,7 +38,7 @@
 ```sh
 cd sources
 
-# 采集（定时未启用；手动跑即可）
+# 采集（手动调用；何时跑、多久跑一次由外部安排）
 node scripts/watch.mjs               # 全部源
 node scripts/watch.mjs --verbose     # 每条源的抓取结果都打出来（排查用）
 node scripts/watch.mjs --only cnbc,sec-nvda-8k
@@ -45,7 +46,7 @@ node scripts/watch.mjs --init        # 建基线，不报变化
 
 # 日报
 node scripts/digest.mjs              # 近 24 小时，挑最多 30 条（不发）
-node scripts/digest.mjs --send       # 同上并发送（将来接定时任务时用这个）
+node scripts/digest.mjs --send       # 同上并发送
 node scripts/digest.mjs --dry        # 明确标注「未发送」
 node scripts/digest.mjs --hours 36   # 换回看窗口
 node scripts/digest.mjs --max 5      # 临时改条数上限（默认取 config.json 的 notify.maxItems）
@@ -56,11 +57,11 @@ node --test tests/                    # 期望 pass 60 / fail 0
 
 **耗时**：选稿 67~300 秒（重试一次，超时线 480 秒）+ 写正文约 95 秒 = 整条链路 2~7 分钟。
 
-**退出码**：0 = 正常（有变化也是 0）；1 = 至少一个源失败。定时任务看退出码，不要 grep stdout。
+**退出码**：0 = 正常（有变化也是 0）；1 = 至少一个源失败。调用方按退出码判断成败，不要 grep stdout。
 
 ## 硬规则
 
-1. **代理靠 undici 的 ProxyAgent**。Node 20 的 fetch 不读 `HTTP(S)_PROXY`（`NODE_USE_ENV_PROXY` 是 Node 24 才有的），所以 `watch.mjs` 启动时若发现代理变量，就把全局 dispatcher 换掉。谁启动它（计划任务 / 手动）都不用记得加参数。`curl` 默认读代理，所以「curl 通」证明不了「node 通」。
+1. **代理靠 undici 的 ProxyAgent**。Node 20 的 fetch 不读 `HTTP(S)_PROXY`（`NODE_USE_ENV_PROXY` 是 Node 24 才有的），所以 `watch.mjs` 启动时若发现代理变量，就把全局 dispatcher 换掉。谁启动它（外部调度器 / 手动）都不用记得加参数。`curl` 默认读代理，所以「curl 通」证明不了「node 通」。
 2. **`state/` 与 `archive/` 都不进版本库**。它们是本机运行数据。
 3. **解析器宁可报「没解析出来」，不许静默丢**。
 4. **只读上游**。不登录、不提交表单、不改任何远端。唯一的写是本机 `state/` 与 `archive/`。
@@ -162,59 +163,23 @@ Google News 一个源里混着几十家媒体。标记之后，`mediaOf()` 会�
 
 **`desc` 字段**：`watch.mjs` 从 RSS 采来、去 HTML 标签、截 1200 字，聚合源一律置空。
 2026-11-19 之前采的 6403 条全没有这个字段，已按 link 回填 213 条，
-其余 6190 条上游已滚出（RSS 只留最新 30~100 条），无法补——不影响次日之后的日报。
+其余 6190 条上游已滚出（RSS 只留最新 30~100 条），无法补——不影响之后的日报。
 
-其余机制全部删除，连同它们解决、但一天一条的频率天然不存在的问题：
+其余机制全部删除——单次运行只产出一条消息，不存在多轮打扰的问题：
 
 | 删掉的 | 原来防什么 | 为什么现在不需要 |
 |---|---|---|
-| `quietHours` | 半夜弹消息 | 一天只发 21:00 一条 |
+| `quietHours` | 半夜弹消息 | 单次运行只发一条，不需要安静时段 |
 | `minIntervalMinutes` | 消息太密集 | 同上 |
-| `mergeWindowHours` / `seenSubjects` | 同一件事重复通知 | 同上；相邻两天各出现一次是事情在发展 |
+| `mergeWindowHours` / `seenSubjects` | 同一件事重复通知 | 同上；相邻两次运行各出现一次是事情在发展 |
 | `minIndependentSources` / `countTiers` | 单源消息不可信 | 读者是一个人，误报代价是扫一眼划掉 |
 | `tier` 字段 | 记录证据强度 | 删了门槛后没有代码读它 |
-| 事件去重 | 同一事件反复出现 | 一天一条的频率下不需要状态文件 |
+| 事件去重 | 同一事件反复出现 | 单次运行一条消息，不需要状态文件 |
 
-**一天一条由定时任务保证，不由代码保证；当前定时未启用，见下节。**
-
-## 定时（当前未启用）
-
-**现状：两条定时都没在跑。** Paseo 时代注册过两条 schedule——`sources-news` 每 2 小时跑
-`node scripts/watch.mjs`、`sources-digest` 每天 21:00 跑 `node scripts/digest.mjs --send`；
-Paseo 已卸载退役，这两条 schedule 现在不存在，`paseo schedule ls` 也跑不了。另外本机没有
-`CLAUDE_BIN`（只有 `claude.ps1` shim，Windows 上 node 不能 spawn），`digest.mjs` 现在跑到
-选稿就会「LLM 不可用」跳过本轮，所以日报这条即使接上定时目前也发不出去。
-
-**将来要接的话接在哪**：这台机器现在的定时载体是 Windows 计划任务（另一个仓 `ops-jobs`
-用 `schtasks` 注册 `node <script>`，注册脚本见 `ops-jobs/register-tasks.ps1`）。对应到本仓：
-
-- 采集：一条计划任务每 2 小时跑 `node scripts/watch.mjs`
-- 日报：一条计划任务每天 21:00 跑 `node scripts/digest.mjs --send`；先把 `CLAUDE_BIN`
-  指到可用的 `claude.exe`，否则脚本会跳过本轮
-
-历史教训（Paseo 时代）：它不开机自启、关窗口即停、停摆是静默的，重启后容易整段时间
-白跑无人察觉。
+**节奏（何时被调用、多久一次）由外部调用方决定，本仓不设调度、不记状态；代码只管一次运行。**
 
 ⚠️ 日报的 prompt 里不要写死条数。条数以 `config.json` 的 `notify.maxItems` 为准，
 prompt 里写「挑 10 条」会和代码打架（2026-11-19 改 30 条时就差点漏掉这句）。
-
-### 手动跑一次 / 看结果
-
-```sh
-node scripts/watch.mjs               # 采集
-node scripts/digest.mjs --dry         # 日报：看会发什么，不发
-```
-
-### 如果改回计划任务要注意（旧方案代码已删）
-
-2026-11-17 之前是「一条计划任务每分钟唤醒 `tick.mjs`，tick 按 `config.json` 拉起到点的脚本」。
-2026-11-18 整套删了（`tick.mjs` / `schedule.mjs` / `run.mjs` / `run-task.cmd` 及 29 条测试）。
-要退回从 `4147747` 取回文件即可，踩过的坑记在这里，别重新踩：
-
-1. **用 PowerShell `Register-ScheduledTask`，不用 `schtasks`**。schtasks 默认「电池模式停止」，且触发器 `Duration` 默认 `PT10M` + `StopAtDurationEnd=true`——10 分钟后静默停跑，CLI 没开关。注册后必须导 XML 把 `PT10M` 改 `P3650D`、`StopAtDurationEnd` 改 `false` 再覆盖一次，因为 `Register` 会把它重置回去。
-2. **动作写 `wscript.exe` + 隐藏 VBS，不要写 `cmd.exe`**。cmd 是 console 子系统程序，计划任务每分钟给它开一个真窗口（闪窗 0.5 秒）。`-WindowStyle Hidden` 加在外层 PowerShell 没用。
-3. **心跳文件是「触发器活着吗」的唯一可靠信号**，`schtasks` 的状态不可靠。
-4. 任务属性是「只使用交互方式」：锁屏照跑，注销 / 关机不跑。
 
 ## 通知（飞书）
 
@@ -230,7 +195,7 @@ node scripts/digest.mjs --dry         # 日报：看会发什么，不发
 
 ### 发送失败的处置
 
-**发送失败 → 只打一行错误，不做别的**。没有状态要回滚，第二天 21:00 自然重来。
+**发送失败 → 只打一行错误，不做别的**。没有状态要回滚，下一次被调用时重来。
 实测假 chatId 触发 `230001 invalid request parameter`。
 
 ### 群历史读不了（已知，不是 bug）
@@ -264,7 +229,7 @@ node scripts/digest.mjs --dry         # 日报：看会发什么，不发
 写正文并发。同一原则：**别让单次调用的输出回到几千 token。**
 
 **失败策略**：选稿两趟都挂 → 跳过本轮，打一行日志；写正文某批挂 → 该批退回 RSS 摘要照发。
-没有游标、没有状态要回滚——第二天 21:00 自然重来。不降级到规则（那套规则代码已删）。
+没有游标、没有状态要回滚——下一次被调用时重来。不降级到规则（那套规则代码已删）。
 
 ## 验证（判据）
 

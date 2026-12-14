@@ -1,7 +1,7 @@
 {
   "name": "sources",
   "version": "0.3.0",
-  "description": "Eleven public feeds in, one LLM-filtered digest out to Feishu. A cron-driven news intake that runs unattended.",
+  "description": "Eleven public feeds in, one LLM-filtered digest out to Feishu. A pull-on-demand news intake; cadence is owned by the external caller.",
   "license": "MIT",
   "private": true,
   "type": "module",
