@@ -1,5 +1,7 @@
 # sources
 
+English | [中文](README.zh-CN.md)
+
 A news pipeline that runs itself: watch 11 feeds every two hours, let a model pick the 30 items that matter, and deliver one Lark message a day at 21:00.
 
 This is the smallest complete version of the thing I keep getting asked to build: a messy, multi-source, real-world workflow that ends in a message a human actually reads. Not a demo notebook.
