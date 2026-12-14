@@ -110,24 +110,12 @@ export function sendToLark(text, opts = {}) {
 }
 
 /**
- * 读 config 里的飞书配置。chatId 不存进仓库，两个来源，环境变量优先：
- *   1. 环境变量（名字由 config.notify.lark.chatIdEnv 指定，默认 LARK_CHAT_ID）
- *   2. config.local.json 的 chatId（gitignore，给「跑在别人的进程里、拿不到环境变量」的场景）
+ * 读 config 里的飞书配置。chatId 不存进仓库，只从环境变量读，
+ * 名字由 config.notify.lark.chatIdEnv 指定（默认 LARK_CHAT_ID）。
  */
 export function larkConfig() {
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "config.json"), "utf8"));
   const lark = cfg.notify?.lark || {};
   const envName = lark.chatIdEnv || "LARK_CHAT_ID";
-  let chatId = process.env[envName] || "";
-  if (!chatId) {
-    const localPath = path.join(ROOT, "config.local.json");
-    if (fs.existsSync(localPath)) {
-      try {
-        chatId = JSON.parse(fs.readFileSync(localPath, "utf8")).chatId || "";
-      } catch {
-        chatId = "";
-      }
-    }
-  }
-  return { ...lark, chatId };
+  return { ...lark, chatId: process.env[envName] || "" };
 }
