@@ -37,7 +37,7 @@
 ```sh
 cd sources
 
-# 采集（每 2 小时由 paseo 跑；手动也行）
+# 采集（定时未启用；手动跑即可）
 node scripts/watch.mjs               # 全部源
 node scripts/watch.mjs --verbose     # 每条源的抓取结果都打出来（排查用）
 node scripts/watch.mjs --only cnbc,sec-nvda-8k
@@ -45,7 +45,7 @@ node scripts/watch.mjs --init        # 建基线，不报变化
 
 # 日报
 node scripts/digest.mjs              # 近 24 小时，挑最多 30 条（不发）
-node scripts/digest.mjs --send       # 同上并发送（定时任务用的就是这个）
+node scripts/digest.mjs --send       # 同上并发送（将来接定时任务时用这个）
 node scripts/digest.mjs --dry        # 明确标注「未发送」
 node scripts/digest.mjs --hours 36   # 换回看窗口
 node scripts/digest.mjs --max 5      # 临时改条数上限（默认取 config.json 的 notify.maxItems）
@@ -60,7 +60,7 @@ node --test tests/                    # 期望 pass 60 / fail 0
 
 ## 硬规则
 
-1. **代理靠 undici 的 ProxyAgent**。Node 20 的 fetch 不读 `HTTP(S)_PROXY`（`NODE_USE_ENV_PROXY` 是 Node 24 才有的），所以 `watch.mjs` 启动时若发现代理变量，就把全局 dispatcher 换掉。谁启动它（paseo agent / 手动）都不用记得加参数。`curl` 默认读代理，所以「curl 通」证明不了「node 通」。
+1. **代理靠 undici 的 ProxyAgent**。Node 20 的 fetch 不读 `HTTP(S)_PROXY`（`NODE_USE_ENV_PROXY` 是 Node 24 才有的），所以 `watch.mjs` 启动时若发现代理变量，就把全局 dispatcher 换掉。谁启动它（计划任务 / 手动）都不用记得加参数。`curl` 默认读代理，所以「curl 通」证明不了「node 通」。
 2. **`state/` 与 `archive/` 都不进版本库**。它们是本机运行数据。
 3. **解析器宁可报「没解析出来」，不许静默丢**。
 4. **只读上游**。不登录、不提交表单、不改任何远端。唯一的写是本机 `state/` 与 `archive/`。
@@ -175,46 +175,37 @@ Google News 一个源里混着几十家媒体。标记之后，`mediaOf()` 会�
 | `tier` 字段 | 记录证据强度 | 删了门槛后没有代码读它 |
 | 事件去重 | 同一事件反复出现 | 一天一条的频率下不需要状态文件 |
 
-**一天一条由 paseo 的 cron 保证，不由代码保证。**
+**一天一条由定时任务保证，不由代码保证；当前定时未启用，见下节。**
 
-## 定时（paseo schedules）
+## 定时（当前未启用）
 
-| paseo schedule | cron（Asia/Shanghai） | 跑什么 |
-|---|---|---|
-| `sources-news` | `10 */2 * * *` | `node scripts/watch.mjs` |
-| `sources-digest` | `0 21 * * *` | `node scripts/digest.mjs --send` |
+**现状：两条定时都没在跑。** Paseo 时代注册过两条 schedule——`sources-news` 每 2 小时跑
+`node scripts/watch.mjs`、`sources-digest` 每天 21:00 跑 `node scripts/digest.mjs --send`；
+Paseo 已卸载退役，这两条 schedule 现在不存在，`paseo schedule ls` 也跑不了。另外本机没有
+`CLAUDE_BIN`（只有 `claude.ps1` shim，Windows 上 node 不能 spawn），`digest.mjs` 现在跑到
+选稿就会「LLM 不可用」跳过本轮，所以日报这条即使接上定时目前也发不出去。
 
-paseo 每次到点**起一个新 agent**，prompt 写着「只跑这条命令、别做别的」，agent 跑完把
-脚本的最后输出回给你。写这些 prompt 只有一条纪律：**说清楚不许做别的事**——
-否则 agent 会顺手读代码、做分析，白烧 token。
+**将来要接的话接在哪**：这台机器现在的定时载体是 Windows 计划任务（另一个仓 `ops-jobs`
+用 `schtasks` 注册 `node <script>`，注册脚本见 `ops-jobs/register-tasks.ps1`）。对应到本仓：
+
+- 采集：一条计划任务每 2 小时跑 `node scripts/watch.mjs`
+- 日报：一条计划任务每天 21:00 跑 `node scripts/digest.mjs --send`；先把 `CLAUDE_BIN`
+  指到可用的 `claude.exe`，否则脚本会跳过本轮
+
+历史教训（Paseo 时代）：它不开机自启、关窗口即停、停摆是静默的，重启后容易整段时间
+白跑无人察觉。
 
 ⚠️ 日报的 prompt 里不要写死条数。条数以 `config.json` 的 `notify.maxItems` 为准，
 prompt 里写「挑 10 条」会和代码打架（2026-11-19 改 30 条时就差点漏掉这句）。
 
-### ⚠️ paseo 必须手动打开
-
-**没有配置开机自启**（2026-11-17 定：用户自己负责启动）。含义：
-
-- 重启电脑后，**不开 Paseo 就什么都不跑**
-- 关掉 Paseo 窗口也会停——`desktop-settings.json` 里 `keepRunningAfterQuit: false`
-- 停摆是**静默的**，不会有人通知你
-
-判断它是否在跑：
-
-```sh
-paseo daemon status --json          # connectedDaemon 应为 reachable
-paseo schedule ls                   # 看 nextRunAt 是否在推进
-```
-
 ### 手动跑一次 / 看结果
 
 ```sh
-paseo schedule inspect <id> --json  # 含最近每次运行的输出
-paseo schedule run-once <id>        # 不等定时
-paseo schedule logs <id>            # 看最近一次的结果
+node scripts/watch.mjs               # 采集
+node scripts/digest.mjs --dry         # 日报：看会发什么，不发
 ```
 
-### 回退到 Windows 计划任务（旧方案，代码已删）
+### 如果改回计划任务要注意（旧方案代码已删）
 
 2026-11-17 之前是「一条计划任务每分钟唤醒 `tick.mjs`，tick 按 `config.json` 拉起到点的脚本」。
 2026-11-18 整套删了（`tick.mjs` / `schedule.mjs` / `run.mjs` / `run-task.cmd` 及 29 条测试）。
@@ -311,5 +302,5 @@ node scripts/digest.mjs --max 3                               # 期望列出 3 �
   准确但薄——只会讲「谁做了什么」，不会给背景与细节。要真正文得在采集时逐条抓原文页
   （实测界面/见闻有拦截，CNBC/Guardian 要按站点选择器清洗，成本不低）。
 - **`archive/` 会一直长。** 11 个新闻源每天几百条。目前没有轮转/清理，跑几个月需要加保留策略。
-- **Google News 经常 429。** 上游限流，单源失败不影响其它源；paseo agent 照实报告，不重试。
+- **Google News 经常 429。** 上游限流，单源失败不影响其它源；运行方照实报告，不重试。
 - **没有需要 cookie 的源。** 采集全走公开 RSS，无人值守不再有「cookie 过期 403」这个断点。

@@ -135,7 +135,7 @@ test("digest 的条数上限取自 config.notify.maxItems，不是写死", () =>
 });
 
 test("config.json 只留 schedule 之外的东西（tick 已删，schedule.tasks 不能复活）", () => {
-  assert.equal(cfg.schedule, undefined, "调度在 paseo，config 里不该再有任务表");
+  assert.equal(cfg.schedule, undefined, "调度不进 config，config 里不该再有任务表");
 });
 
 test("源上不再有 tier 字段", () => {
