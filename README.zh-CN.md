@@ -36,6 +36,19 @@ archive/<id>.jsonl       只追加的条目，按链接去重（gitignored）
 - **`config.json` 就是产品。** 加一个来源就是加一个对象，不改代码。每个来源的 `note` 记录它为什么在这里、代表什么。
 - **diff 才是功能。** 每个来源保留快照；摘要只谈上次运行之后的新内容，所以一个发霉的 feed 不会淹没消息。
 
+## 安装
+
+```sh
+npm ci
+```
+
+前置条件：
+
+- Node 20+。
+- 模型 CLI：把 `@anthropic-ai/claude-code` 装在 Node prefix 下，或把 `CLAUDE_BIN` 指向 `claude` 可执行文件。
+- 飞书 CLI：把 `@larksuite/cli` 装在 Node prefix 下，或把 `LARK_CLI_BIN` 指向 `lark-cli` 可执行文件。建一个飞书群、把机器人拉进群，再把群的 `oc_...` id 设到 `LARK_CHAT_ID`；这个 id 故意不写进仓。
+- Google News 在受限地区需要 HTTP 代理：设 `HTTPS_PROXY`，脚本会让每次抓取都走它，定时任务不依赖调用者记得。
+
 ## 快速开始
 
 ```sh
@@ -46,14 +59,6 @@ node scripts/digest.mjs --max 3   # 生成一次摘要，不发送
 node scripts/digest.mjs --send    # 发送
 npm test                          # 60 个解析器 + 渲染器测试
 ```
-
-要求：
-
-- Node 20+。
-- 模型 CLI 在 `CLAUDE_BIN`，或 Claude Code 装在 Node prefix 下。
-- `lark-cli` 在 `LARK_CLI_BIN`（或装在 Node prefix 下），目标群里有 bot。
-- `LARK_CHAT_ID` 设成那个群的 `oc_...` id，故意不写进仓。
-- Google News 在受限地区需要 HTTP 代理。设 `HTTPS_PROXY`，脚本会让每次抓取都走它，定时任务不依赖调用者记得。
 
 ## 设计说明
 

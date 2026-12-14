@@ -36,6 +36,19 @@ Two details worth stealing:
 - **`config.json` is the product.** Adding a source is one object; no code change. The `note` field per source records why it's there and what it's a proxy for.
 - **The diff is the feature.** Every source keeps a snapshot; a digest only ever talks about what's new since the last run, so a stale feed can't flood the message.
 
+## Install
+
+```sh
+npm ci
+```
+
+Prerequisites:
+
+- Node 20+.
+- Model CLI: install `@anthropic-ai/claude-code` under the Node prefix, or point `CLAUDE_BIN` at the `claude` executable.
+- Lark CLI: install `@larksuite/cli` under the Node prefix, or point `LARK_CLI_BIN` at the `lark-cli` executable. Create a Lark group, add the bot to it, then set `LARK_CHAT_ID` to that group's `oc_...` id; the id is deliberately not in the repo.
+- Google News feeds are blocked in some regions: set `HTTPS_PROXY` and the script routes every fetch through it, so scheduled runs do not depend on the caller remembering.
+
 ## Quickstart
 
 ```sh
@@ -46,14 +59,6 @@ node scripts/digest.mjs --max 3   # one digest, no send
 node scripts/digest.mjs --send    # send it
 npm test                          # 60 parser + renderer tests
 ```
-
-Requirements:
-
-- Node 20+.
-- A model CLI on `CLAUDE_BIN`, or Claude Code installed under the Node prefix.
-- `lark-cli` on `LARK_CLI_BIN` (or installed under the Node prefix) with a bot in the target group.
-- `LARK_CHAT_ID` set to that group's `oc_...` id. It is deliberately not in the repo.
-- Google News needs an HTTP proxy where it is blocked. Set `HTTPS_PROXY` and the script routes every fetch through it, so scheduled runs do not depend on the caller remembering.
 
 ## Design notes
 
