@@ -1,0 +1,17 @@
+{
+  "name": "sources",
+  "version": "0.3.0",
+  "description": "Eleven public feeds in, one LLM-filtered digest out to Feishu. A cron-driven news intake that runs unattended.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "watch": "node scripts/watch.mjs",
+    "digest": "node scripts/digest.mjs",
+    "init": "node scripts/watch.mjs --init",
+    "test": "node --test tests/"
+  }
+}

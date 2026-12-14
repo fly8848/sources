@@ -1,0 +1,95 @@
+{
+  "_comment": "信源表：改这里就是改盯什么。只有新闻一路，每 2 小时由 paseo schedule「sources-news」抓一次。",
+  "sources": [
+    {
+      "id": "google-business-zh",
+      "kind": "rss-feed",
+      "aggregator": true,
+      "label": "Google News 商业（中文）",
+      "url": "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+      "note": "聚合器：条目里显示的媒体名按内嵌 source 展开，不按本标签显示。"
+    },
+    {
+      "id": "google-world-zh",
+      "kind": "rss-feed",
+      "aggregator": true,
+      "label": "Google News 国际（中文）",
+      "url": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+      "note": "聚合器，同上。"
+    },
+    {
+      "id": "pp-site",
+      "kind": "rss-feed",
+      "aggregator": true,
+      "label": "澎湃新闻（Google News site: 代理）",
+      "url": "https://news.google.com/rss/search?q=site%3Athepaper.cn&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+      "note": "澎湃官方 RSS 已停更（feedx 镜像停在 2025-12），改用 site: 定向。聚合器。"
+    },
+    {
+      "id": "yicai-site",
+      "kind": "rss-feed",
+      "aggregator": true,
+      "label": "第一财经（Google News site: 代理）",
+      "url": "https://news.google.com/rss/search?q=site%3Ayicai.com&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+      "note": "第一财经官方无 RSS，用 site: 定向。聚合器。"
+    },
+    {
+      "id": "jiemian",
+      "kind": "rss-feed",
+      "label": "界面新闻",
+      "url": "https://a.jiemian.com/index.php?m=article&a=rss",
+      "note": "官方 RSS，时间戳新鲜。财经商业向，质量高。"
+    },
+    {
+      "id": "solidot",
+      "kind": "rss-feed",
+      "label": "Solidot（中文科技）",
+      "url": "https://www.solidot.org/index.rss",
+      "note": "官方 RSS。中文科技极客向，短小。"
+    },
+    {
+      "id": "wallstreetcn",
+      "kind": "rss-feed",
+      "label": "华尔街见闻",
+      "url": "https://dedicated.wallstreetcn.com/rss.xml",
+      "note": "中文财经最快，但大量引用彭博/路透。保留作「中文已跟进」信号。"
+    },
+    {
+      "id": "cnbc",
+      "kind": "rss-feed",
+      "label": "CNBC Top News",
+      "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+      "note": "英文财经，自有采编。"
+    },
+    {
+      "id": "bbci-zh",
+      "kind": "rss-feed",
+      "label": "BBC 中文",
+      "url": "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml",
+      "note": "国际新闻中文版，自有采编。"
+    },
+    {
+      "id": "guardian-world",
+      "kind": "rss-feed",
+      "label": "Guardian World",
+      "url": "https://www.theguardian.com/world/rss",
+      "note": "英文国际新闻，自有采编。"
+    },
+    {
+      "id": "sec-nvda-8k",
+      "kind": "rss-feed",
+      "label": "SEC EDGAR · 英伟达 8-K（官方一手）",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001045810&type=8-K&dateb=&owner=include&count=10&output=atom",
+      "note": "CEO 变更、财报、重大事项都走 8-K。比任何新闻快，且是原文。"
+    }
+  ],
+  "notify": {
+    "_comment": "日报策略。一天一条由 paseo schedule「sources-digest」的 cron 保证；这里只给「一条消息最多几条」。2026-11-19 从 10 提到 30（用户要求加量，每条正文 100~150 字）。",
+    "maxItems": 30,
+    "lark": {
+      "_comment": "飞书通知通道。群 ID 不进仓库：设环境变量 LARK_CHAT_ID（群用 lark-cli im +chat-create 建）。",
+      "chatIdEnv": "LARK_CHAT_ID",
+      "identity": "bot"
+    }
+  }
+}
