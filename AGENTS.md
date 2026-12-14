@@ -60,7 +60,7 @@ node --test tests/                    # 期望 pass 60 / fail 0
 
 ## 硬规则
 
-1. **脚本自带代理自举**。node 的 fetch 默认不读 `HTTP(S)_PROXY`；`watch.mjs` 发现 `NODE_USE_ENV_PROXY` 没设就带变量重启自己。所以谁启动它（paseo agent / 手动）都不用记得加环境变量。`curl` 默认读代理，所以「curl 通」证明不了「node 通」。
+1. **代理靠 undici 的 ProxyAgent**。Node 20 的 fetch 不读 `HTTP(S)_PROXY`（`NODE_USE_ENV_PROXY` 是 Node 24 才有的），所以 `watch.mjs` 启动时若发现代理变量，就把全局 dispatcher 换掉。谁启动它（paseo agent / 手动）都不用记得加参数。`curl` 默认读代理，所以「curl 通」证明不了「node 通」。
 2. **`state/` 与 `archive/` 都不进版本库**。它们是本机运行数据。
 3. **解析器宁可报「没解析出来」，不许静默丢**。
 4. **只读上游**。不登录、不提交表单、不改任何远端。唯一的写是本机 `state/` 与 `archive/`。

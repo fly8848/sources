@@ -11,29 +11,19 @@
  * 副作用：写 state/<id>.json（每源一份快照）与 archive/<id>.jsonl。不改任何远端。
  * 退出码：0 = 正常（有 / 无变化都是 0）；1 = 至少一个源抓取失败。
  *
- * 代理：Google News 直连不通，必须走 127.0.0.1:7890。Node 只在**启动时**读
- * NODE_USE_ENV_PROXY，所以下面这段自举必须在任何 fetch 之前完成——它发现变量
- * 没设就带变量重新拉起自己。这样无论谁启动本脚本（计划任务 / paseo agent /
- * 手动 node），都不需要记得加环境变量。
+ * 代理：Google News 等源直连不通，必须走 HTTP(S)_PROXY（本机是 127.0.0.1:7890）。
+ * Node 20 的 fetch 不读代理环境变量（NODE_USE_ENV_PROXY 是 Node 24 才有的），
+ * 所以这里显式把 undici 的全局 dispatcher 换成 ProxyAgent。设了代理就跑代理，
+ * 没设就直连，谁启动都不用额外记环境变量。
  */
-
-if (!process.env.NODE_USE_ENV_PROXY && !process.env.WATCH_PROXY_BOOTSTRAPPED) {
-  const { spawn } = await import("node:child_process");
-  const code = await new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
-      stdio: "inherit",
-      env: { ...process.env, NODE_USE_ENV_PROXY: "1", WATCH_PROXY_BOOTSTRAPPED: "1" },
-    });
-    child.on("error", reject);
-    child.on("close", (c) => resolve(c ?? 1));
-  });
-  process.exit(code);
-}
-
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { ProxyAgent, setGlobalDispatcher } from "undici";
+
+const PROXY = process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
+if (PROXY) setGlobalDispatcher(new ProxyAgent(PROXY));
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");

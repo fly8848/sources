@@ -51,7 +51,7 @@ Requirements:
 - A model CLI on `CLAUDE_BIN`, or Claude Code installed under the Node prefix.
 - `lark-cli` on `LARK_CLI_BIN` (or installed under the Node prefix) with a bot in the target group.
 - `LARK_CHAT_ID` set to that group's `oc_...` id. It is deliberately not in the repo.
-- Google News needs an HTTP proxy where it is blocked. `watch.mjs` re-execs itself with `NODE_USE_ENV_PROXY=1`, so scheduled runs do not depend on the caller remembering.
+- Google News needs an HTTP proxy where it is blocked. Set `HTTPS_PROXY` and the script routes every fetch through it, so scheduled runs do not depend on the caller remembering.
 
 ## Design notes
 

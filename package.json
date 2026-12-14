@@ -13,5 +13,8 @@
     "digest": "node scripts/digest.mjs",
     "init": "node scripts/watch.mjs --init",
     "test": "node --test tests/"
+  },
+  "dependencies": {
+    "undici": "^7.30.5"
   }
 }
