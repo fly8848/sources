@@ -11,7 +11,7 @@
  * 副作用：写 state/<id>.json（每源一份快照）与 archive/<id>.jsonl。不改任何远端。
  * 退出码：0 = 正常（有 / 无变化都是 0）；1 = 至少一个源抓取失败。
  *
- * 代理：Google News 等源直连不通，必须走 HTTP(S)_PROXY（本机是 127.0.0.1:7890）。
+ * 代理：Google News 等源直连不通时，走 HTTP(S)_PROXY 环境变量指定的代理。
  * Node 20 的 fetch 不读代理环境变量（NODE_USE_ENV_PROXY 是 Node 24 才有的），
  * 所以这里显式把 undici 的全局 dispatcher 换成 ProxyAgent。设了代理就跑代理，
  * 没设就直连，谁启动都不用额外记环境变量。

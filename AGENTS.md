@@ -255,7 +255,7 @@ paseo schedule logs <id>            # 看最近一次的结果
 |---|---|
 | 可执行文件 | `CLAUDE_BIN` 指定；未设时找 node 同级 `node_modules/@anthropic-ai/claude-code/bin/claude.exe` |
 | 为什么是 `.exe` | Windows 上 node **不能直接 spawn `.cmd`**（实测 EINVAL / ENOENT） |
-| 路径写法 | **正斜杠**。反斜杠字符串会被转义吃掉（`C:\Dev\nodejs` → `C:Dev` + 换行） |
+| 路径写法 | **正斜杠**。反斜杠字符串会被转义吃掉（`<node-install-dir>\nodejs` → 路径被截断 + 换行） |
 | prompt 传递 | **走 stdin**。命令行参数会 `Argument list too long`（几百条标题） |
 | 档位 | `--effort low` |
 | 超时 | 480 秒（每趟） |
