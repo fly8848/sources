@@ -89,7 +89,7 @@ function buildPickSystem(maxItems) {
  *     同一次调用里出，不额外多跑一趟。
  */
 function buildBodySystem() {
-  return `你在给一个人写每日新闻简报。他只看中文，不想读英文标题，也不点链接，只读你这段文字。
+  return `你在给一个人写新闻简报。他只看中文，不想读英文标题，也不点链接，只读你这段文字。
 
 对每一条做两件事：
 
@@ -124,7 +124,7 @@ function buildBodySystem() {
  *
  * 重试一次：选稿是整条日报的命门，这趟失败就什么都发不出去。实测同一个 780 条的池子，
  * 快时 67 秒、慢时踩到 300 秒超时线（上游 CPA 排队），所以超时线放到 480 秒并重试一次。
- * 两次都挂才算失败——那时整个日报跳过，第二天自然重来。
+ * 两次都挂才算失败——那时整个日报跳过，下一次被调用时再来。
  *
  * @param {Array<{n:number,title:string,media:string}>} items
  * @param {{timeoutMs?:number, effort?:string, bin?:string, maxItems?:number}} opts
